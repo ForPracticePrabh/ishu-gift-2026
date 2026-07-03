@@ -548,7 +548,7 @@
       />
       <h1>You caught it!!</h1>
       <p class="msg">
-        Happy Birthday Meri Ishu Pishu (Chammak Challo) 💛<br /><br />
+        Happy Birthday meri Ishu Pishu 💛<br /><br />
         Oye hoye... vekho kaun vadda ho gaya aj! 🎂 Tu duniya di sab ton vaddi
         <strong>chaos machine</strong> hai — par sirf mere naal. Te sach dassan?
         Eho gall taan mainu sab ton pyaari lagdi hai. Tera eh pagalpan sirf mera
@@ -570,7 +570,7 @@
         style="margin-top: 0; margin-bottom: 1.2em"
       />
       <div class="btn-row">
-        <button class="btn" id="prankBtn">🎁 Press for a Surprise!</button>
+        <button class="btn" id="prankBtn">💛 Press Me!</button>
         <button class="btn alt" id="replayFx">🎊 More Confetti!</button>
       </div>
       <img
@@ -714,6 +714,41 @@
         }
         placeInitial();
 
+        // ---- cute squeaky voice helper (built-in browser speech, no files) ----
+        let cachedVoice = null;
+        function pickVoice() {
+          const voices = speechSynthesis.getVoices();
+          if (!voices.length) return null;
+          // prefer a female/cute-sounding English voice if available
+          return (
+            voices.find((v) =>
+              /female|zira|samantha|google uk english female|veena|heera/i.test(
+                v.name,
+              ),
+            ) ||
+            voices.find((v) => /en/i.test(v.lang)) ||
+            voices[0]
+          );
+        }
+        if ("speechSynthesis" in window) {
+          speechSynthesis.onvoiceschanged = () => {
+            cachedVoice = pickVoice();
+          };
+          cachedVoice = pickVoice();
+        }
+        function cuteSay(text, pitch = 2, rate = 0.5) {
+          if (!("speechSynthesis" in window)) return;
+          try {
+            speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            u.pitch = pitch; // max squeaky
+            u.rate = rate;
+            u.volume = 1;
+            if (cachedVoice) u.voice = cachedVoice;
+            speechSynthesis.speak(u);
+          } catch (e) {}
+        }
+
         function dodge() {
           const { x, y } = randomPos();
           giftBtn.style.left = x + "px";
@@ -724,6 +759,7 @@
           taunt.textContent = taunts[Math.floor(Math.random() * taunts.length)];
           counterEl.textContent = "attempts: " + attempts;
           dropSticker(attempts);
+          cuteSay("hehe!");
         }
 
         function openGift() {
@@ -806,64 +842,57 @@
 
         document.getElementById("replayFx").addEventListener("click", burstFx);
 
-        // ---- prank button: poop sound (synthesized, no audio file needed) ----
-        let audioCtx = null;
-        function playFart() {
-          if (!audioCtx) {
-            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        // ---- love button: plays your recorded voice if audio/iloveyou.mp3 exists,
+        //      otherwise falls back to the cute squeaky browser voice ----
+        const loveAudio = new Audio("audio/iloveyou.mp3");
+        let recordingAvailable = false;
+        loveAudio.addEventListener("canplaythrough", () => {
+          recordingAvailable = true;
+        });
+        loveAudio.load();
+
+        function heartBurst() {
+          for (let i = 0; i < 12; i++) {
+            const h = document.createElement("div");
+            h.textContent = "💛";
+            h.style.cssText =
+              "position:fixed;font-size:" +
+              (1 + Math.random() * 1.5) +
+              "rem;left:" +
+              Math.random() * 100 +
+              "vw;top:100vh;z-index:6;pointer-events:none;transition:transform 2.5s ease-out,opacity 2.5s ease-out;";
+            document.body.appendChild(h);
+            requestAnimationFrame(() => {
+              h.style.transform =
+                "translateY(-" +
+                (60 + Math.random() * 50) +
+                "vh) rotate(" +
+                (Math.random() * 60 - 30) +
+                "deg)";
+              h.style.opacity = "0";
+            });
+            setTimeout(() => h.remove(), 2600);
           }
-          if (audioCtx.state === "suspended") audioCtx.resume();
-          const t0 = audioCtx.currentTime;
-          const dur = 0.85;
-
-          // low sputtering oscillator
-          const osc = audioCtx.createOscillator();
-          osc.type = "sawtooth";
-          osc.frequency.setValueAtTime(110, t0);
-          osc.frequency.exponentialRampToValueAtTime(45, t0 + dur);
-
-          // wobble the pitch for the sputter effect
-          const lfo = audioCtx.createOscillator();
-          lfo.type = "square";
-          lfo.frequency.setValueAtTime(28, t0);
-          lfo.frequency.linearRampToValueAtTime(12, t0 + dur);
-          const lfoGain = audioCtx.createGain();
-          lfoGain.gain.setValueAtTime(35, t0);
-          lfo.connect(lfoGain);
-          lfoGain.connect(osc.frequency);
-
-          // muffle it
-          const filter = audioCtx.createBiquadFilter();
-          filter.type = "lowpass";
-          filter.frequency.setValueAtTime(320, t0);
-
-          // envelope
-          const gain = audioCtx.createGain();
-          gain.gain.setValueAtTime(0.0001, t0);
-          gain.gain.exponentialRampToValueAtTime(0.5, t0 + 0.03);
-          gain.gain.setValueAtTime(0.5, t0 + dur * 0.6);
-          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-
-          osc.connect(filter);
-          filter.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(t0);
-          lfo.start(t0);
-          osc.stop(t0 + dur);
-          lfo.stop(t0 + dur);
         }
 
         const prankBtn = document.getElementById("prankBtn");
         const prankLabels = [
-          "🎁 Press for a Surprise!",
-          "😳 oops...",
-          "💨 hehe again?",
-          "🤭 you keep pressing it!",
-          "🐼 bubu did it, not me!",
+          "💛 Press Me!",
+          "🥰 one more time?",
+          "🐻 dudu se sun lo phir se",
+          "💛 unlimited pyaar, press karo",
         ];
         let prankCount = 0;
         prankBtn.addEventListener("click", () => {
-          playFart();
+          if (recordingAvailable) {
+            loveAudio.currentTime = 0;
+            loveAudio.play().catch(() => {
+              cuteSay("I love you Ishu!", 1.8, 0.95);
+            });
+          } else {
+            cuteSay("I love you Ishu!", 1.8, 0.95);
+          }
+          heartBurst();
           prankCount++;
           prankBtn.textContent =
             prankLabels[Math.min(prankCount, prankLabels.length - 1)];
